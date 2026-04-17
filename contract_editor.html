@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:#eef0f4;min-height:100vh}
+
+#top-nav{display:none;background:#1b2637;position:sticky;top:0;z-index:100;border-bottom:1px solid #28374f}
+.nav-tabs{display:flex}
+.nav-tab{flex:1;padding:12px 4px;text-align:center;font-size:12px;color:#6b7f96;border:none;background:none;cursor:pointer;border-bottom:3px solid transparent}
+.nav-tab.active{color:#6aacf0;border-bottom-color:#6aacf0}
+
+#layout{display:flex;height:100vh;overflow:hidden}
+#sb{width:300px;min-width:200px;max-width:60vw;background:#1b2637;color:#dde4ee;display:flex;flex-direction:column;overflow-y:auto;font-size:12px;flex-shrink:0}
+#resizer{width:5px;background:#28374f;cursor:col-resize;flex-shrink:0;position:relative;transition:background .15s}
+#resizer:hover,#resizer.dragging{background:#6aacf0}
+#resizer::after{content:'⋮';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#6b7f96;font-size:14px;pointer-events:none}
+#doc-area{flex:1;overflow-y:auto;padding:24px;background:#cdd0d8;min-width:200px}
+
+.sb-hd{padding:14px 16px 10px;border-bottom:1px solid #28374f}
+.sb-hd h2{font-size:13px;font-weight:700;color:#6aacf0}
+.sb-hd p{font-size:10px;color:#6b7f96;margin-top:3px}
+.sb-sec{padding:12px 16px;border-bottom:1px solid #28374f}
+.sb-sec-t{font-size:10px;font-weight:700;color:#6b7f96;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.sb-sec-t b{background:#28374f;border-radius:3px;padding:1px 6px;font-size:9px;color:#6aacf0}
+.lbl{display:block;font-size:11px;color:#9ab0c8;margin:8px 0 3px}
+input[type=text],input[type=date],textarea{width:100%;background:#212f42;border:1px solid #2c4060;border-radius:5px;color:#dde4ee;font-size:13px;padding:7px 9px;outline:none;font-family:inherit;transition:.15s;-webkit-appearance:none}
+input:focus,textarea:focus{border-color:#6aacf0;background:#1a2a3d}
+input[readonly],textarea[readonly]{opacity:.45;cursor:not-allowed;background:#1a2233}
+textarea{resize:vertical;min-height:44px;line-height:1.5}
+.dr{display:flex;gap:6px;align-items:center}
+.dr span{color:#6b7f96;white-space:nowrap;font-size:12px}
+.dr input{flex:1}
+.radio-row{display:flex;gap:12px;margin-top:6px}
+.radio-row label{display:flex;align-items:center;gap:6px;cursor:pointer;color:#dde4ee;font-size:12px}
+.radio-row input[type=radio]{width:15px;height:15px;padding:0;background:none;border:none;accent-color:#6aacf0}
+.ocr-drop{border:2px dashed #2c4060;border-radius:7px;padding:14px;text-align:center;cursor:pointer;position:relative;transition:.15s}
+.ocr-drop:hover{border-color:#6aacf0;background:#1a2a3d}
+.ocr-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.ocr-drop p{font-size:11px;color:#6b7f96;line-height:1.6}
+.ocr-drop p strong{color:#6aacf0}
+.ocr-hint{font-size:11px;color:#4caf8a;margin-top:6px}
+.ocr-st{margin-top:6px;font-size:11px;padding:6px 10px;border-radius:5px;display:none;line-height:1.5}
+.ocr-st.ld{display:block;background:#192d45;color:#6aacf0}
+.ocr-st.ok{display:block;background:#162e22;color:#4caf8a}
+.ocr-st.er{display:block;background:#2e1616;color:#e07070}
+.add-btn{width:100%;padding:7px;background:#1e3a5f;color:#6aacf0;border:1px solid #2c4060;border-radius:5px;cursor:pointer;font-size:11px;margin-top:6px}
+.del-btn{background:#2e1616;color:#e07070;border:1px solid #5a2a2a;border-radius:4px;cursor:pointer;font-size:12px;padding:5px 8px;white-space:nowrap;flex-shrink:0}
+.prt-btn{margin:14px 16px 20px;padding:11px;background:linear-gradient(135deg,#1a6fd4,#1050a0);color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;width:calc(100% - 32px)}
+
+.paper{background:#fff;max-width:820px;margin:0 auto;padding:52px 68px;box-shadow:0 4px 20px rgba(0,0,0,.18);font-family:'Batang','나눔명조',serif;font-size:13px;line-height:1.95;color:#111;min-height:1100px}
+.cover-title{text-align:center;font-size:26px;font-weight:900;letter-spacing:8px;margin-bottom:32px;padding-bottom:16px;border-bottom:3px double #111}
+.ctbl{width:100%;border-collapse:collapse;font-size:13px}
+.ctbl td{border:1px solid #555;padding:9px 14px;vertical-align:middle}
+.lc{background:#f5f5f5;font-weight:700;text-align:center;white-space:nowrap}
+.gc{background:#f0f0f0;font-weight:700;text-align:center;white-space:nowrap;font-size:12px}
+.note{font-size:12px;margin-top:10px}
+.intro{margin:28px 0 20px;line-height:2}
+.art{font-size:13.5px;font-weight:900;margin:22px 0 6px}
+.cl{margin-bottom:4px;line-height:2}
+.cl.sub{padding-left:18px}
+.sig-date{text-align:center;font-size:14px;font-weight:700;margin:40px 0 30px}
+.sig-block{margin-bottom:20px;line-height:2.1;padding-left:60px}
+.pg{border-top:1px dashed #ccc;margin:36px 0;padding-top:8px;text-align:center;font-size:10px;color:#bbb;letter-spacing:1px}
+.F{color:#1455b0;font-weight:700;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+
+@media (max-width:768px){
+  #top-nav{display:block}
+  #layout{flex-direction:column;height:auto;overflow:visible}
+  #resizer{display:none}
+  #sb{width:100%!important;min-width:0;max-width:100%;height:auto;display:none;overflow:visible}
+  #sb.mob-show{display:flex}
+  #doc-area{display:none;padding:12px}
+  #doc-area.mob-show{display:block}
+  .paper{padding:24px 16px;font-size:12px}
+  .cover-title{font-size:17px;letter-spacing:3px}
+  .ctbl td{padding:5px 7px;font-size:11px}
+  .art{font-size:12px}
+  .cl{font-size:12px}
+  .sig-block{padding-left:16px}
+}
+@media print{
+  #top-nav,#sb,#resizer{display:none!important}
+  #doc-area{display:block!important;padding:0;background:#fff}
+  .paper{box-shadow:none;max-width:100%;padding:15mm 22mm}
+  .pg{page-break-before:always;border:none;margin:0;padding:0;font-size:0}
+}
+</style>
+</head>
+<body>
+
+<div id="top-nav">
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tab-edit" onclick="showTab('edit')">✏️ 편집</button>
+    <button class="nav-tab" id="tab-preview" onclick="showTab('preview')">📄 미리보기</button>
+  </div>
+</div>
+
+<div id="layout">
+
+<div id="sb" style="display:flex;flex-direction:column">
+  <div class="sb-hd">
+    <h2>📄 용역계약서 자동화 편집기</h2>
+    <p>수정 즉시 문서 전체에 반영됩니다</p>
+  </div>
+
+  <div class="sb-sec">
+    <div class="sb-sec-t">🪪 사업자등록증 OCR <b>Gemini AI</b></div>
+    <div class="ocr-drop">
+      <input type="file" id="ocrFile" accept="image/*,application/pdf">
+      <div style="font-size:22px;margin-bottom:6px">🏢</div>
+      <p><strong>사업자등록증 업로드</strong><br>클릭 또는 드래그 (이미지/PDF)</p>
+    </div>
+    <p class="ocr-hint">✅ 인식 결과는 을(계약상대자)에 자동 입력됩니다</p>
+    <div class="ocr-st" id="ocrSt"></div>
+  </div>
+
+  <div class="sb-sec">
+    <div class="sb-sec-t">🏢 기본 정보</div>
+    <span class="lbl">발주처 (클라이언트)</span>
+    <input type="text" id="발주처" value="노보노디스크">
+  </div>
+
+  <div class="sb-sec">
+    <div class="sb-sec-t">📋 갑 (발주자) <b>고정</b></div>
+    <span class="lbl">상호명</span><input type="text" id="갑명" value="㈜케이피알앤드어소시에이츠" readonly>
+    <span class="lbl">대표자</span><input type="text" id="갑대표" value="신 성 인" readonly>
+    <span class="lbl">주소</span><textarea id="갑주소" readonly>서울특별시 중구 퇴계로 173(충무로 3가) 남산스퀘어 14층</textarea>
+    <span class="lbl">사업자등록번호</span><input type="text" id="갑사번" value="" readonly>
+  </div>
+
+  <div class="sb-sec">
+    <div class="sb-sec-t">🎬 을 (계약상대자)</div>
+    <span class="lbl">상호명</span><input type="text" id="을명" value="스튜디오 리프">
+    <span class="lbl">대표자</span><input type="text" id="을대표" value="유하연 외 1명">
+    <span class="lbl">주소</span><textarea id="을주소">서울특별시 마포구 월드컵북로 99, 3층 (성산동, 성산빌딩)</textarea>
+    <span class="lbl">사업자등록번호</span><input type="text" id="을사번" value="798-05-01168">
+  </div>
+
+  <div class="sb-sec">
+    <div class="sb-sec-t">📝 용역 정보</div>
+    <span class="lbl">용역명</span>
+    <input type="text" id="용역명" value="노보노디스크 성인캠페인 영상제작 기획">
+    <span class="lbl">제 2조 용역 업무 내용</span>
+    <div id="workList" style="display:flex;flex-direction:column;gap:6px"></div>
+    <button class="add-btn" id="addWorkBtn">+ 항목 추가</button>
+    <span class="lbl">납품 결과물</span>
+    <textarea id="납품물">영상 기획안 및 구성안 일체</textarea>
+    <span class="lbl">계약금액</span>
+    <input type="text" id="금액" value="삼백만원(￦3,000,000)">
+    <span class="lbl">부가세 조건</span>
+    <div class="radio-row">
+      <label><input type="radio" name="vat" value="포함" checked> 부가세 포함</label>
+      <label><input type="radio" name="vat" value="별도"> 부가세 별도</label>
+    </div>
+    <span class="lbl">계약기간</span>
+    <div class="dr">
+      <input type="date" id="기간시작" value="2026-01-04">
+      <span>~</span>
+      <input type="date" id="기간종료" value="2026-03-30">
+    </div>
+    <span class="lbl">납품완료일</span><input type="date" id="납품일" value="2026-03-17">
+    <span class="lbl">계약체결일</span><input type="date" id="계약일" value="2026-01-04">
+  </div>
+
+  <div class="sb-sec">
+    <div class="sb-sec-t">📎 견적서 첨부</div>
+    <div class="ocr-drop">
+      <input type="file" id="estFile" accept="image/*,application/pdf">
+      <div style="font-size:22px;margin-bottom:6px">🧾</div>
+      <p><strong>견적서 업로드</strong><br>마지막 페이지에 자동 첨부</p>
+    </div>
+    <div class="ocr-st" id="estSt"></div>
+    <button class="del-btn" id="estRemove" style="display:none;width:100%;margin-top:8px" onclick="removeEst()">✕ 견적서 제거</button>
+  </div>
+
+  <button class="prt-btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장</button>
+</div>
+
+<div id="resizer"></div>
+<div id="doc-area"><div class="paper" id="doc"></div></div>
+</div>
+
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var v = function(id){ return $(id).value.trim(); };
+var fmtD = function(s){
+  if(!s) return '____년 __월 __일';
+  var p = s.split('-');
+  return p[0] + '년 ' + Number(p[1]) + '월 ' + Number(p[2]) + '일';
+};
+var F = function(t){ return '<span class="F">' + (t||'&nbsp;') + '</span>'; };
+var getVat = function(){ var el = document.querySelector('input[name=vat]:checked'); return el ? el.value : '포함'; };
+
+// 모바일 탭
+function showTab(tab) {
+  if(window.innerWidth > 768) return;
+  var sb = $('sb'), da = $('doc-area');
+  if(tab === 'edit') {
+    sb.classList.add('mob-show'); da.classList.remove('mob-show');
+    $('tab-edit').classList.add('active'); $('tab-preview').classList.remove('active');
+  } else {
+    render();
+    da.classList.add('mob-show'); sb.classList.remove('mob-show');
+    $('tab-preview').classList.add('active'); $('tab-edit').classList.remove('active');
+    window.scrollTo(0,0);
+  }
+}
+
+function initLayout() {
+  var mobile = window.innerWidth <= 768;
+  var sb = $('sb'), da = $('doc-area');
+  if(mobile) {
+    if(!sb.classList.contains('mob-show') && !da.classList.contains('mob-show')) {
+      sb.classList.add('mob-show');
+    }
+  } else {
+    sb.classList.remove('mob-show'); da.classList.remove('mob-show');
+    sb.style.display = 'flex'; da.style.display = 'block';
+  }
+}
+window.addEventListener('resize', initLayout);
+initLayout();
+
+// 리사이저
+(function(){
+  var rz = $('resizer'), sb = $('sb');
+  var drag = false, startX, startW;
+  rz.addEventListener('mousedown', function(e){
+    if(window.innerWidth <= 768) return;
+    drag = true; startX = e.clientX; startW = sb.offsetWidth;
+    rz.classList.add('dragging');
+    document.body.style.cssText = 'cursor:col-resize;user-select:none';
+  });
+  document.addEventListener('mousemove', function(e){
+    if(!drag) return;
+    var w = Math.max(200, Math.min(window.innerWidth * 0.6, startW + e.clientX - startX));
+    sb.style.width = w + 'px';
+  });
+  document.addEventListener('mouseup', function(){
+    if(!drag) return;
+    drag = false; rz.classList.remove('dragging');
+    document.body.style.cssText = '';
+  });
+})();
+
+// 제2조 업무 항목
+var works = [
+  '노보노디스크 성인캠페인 영상제작 기획안 작성 후 "갑"에게 납품',
+  '영상 기획안 및 구성안 일체 납품'
+];
+function renderWorkList() {
+  var list = $('workList');
+  list.innerHTML = '';
+  works.forEach(function(txt, i){
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:5px;align-items:flex-start';
+    var num = document.createElement('span');
+    num.style.cssText = 'color:#6aacf0;font-size:12px;padding:8px 4px;white-space:nowrap;flex-shrink:0';
+    num.textContent = (i+1) + ')';
+    var ta = document.createElement('textarea');
+    ta.rows = 2; ta.style.flex = '1'; ta.value = txt;
+    (function(idx){ ta.addEventListener('input', function(){ works[idx] = ta.value; render(); }); })(i);
+    var btn = document.createElement('button');
+    btn.className = 'del-btn'; btn.style.marginTop = '3px'; btn.textContent = '✕';
+    (function(idx){ btn.addEventListener('click', function(){ if(works.length > 1){ works.splice(idx,1); renderWorkList(); render(); } }); })(i);
+    row.appendChild(num); row.appendChild(ta); row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+$('addWorkBtn').addEventListener('click', function(){
+  works.push(''); renderWorkList(); render();
+  var tas = $('workList').querySelectorAll('textarea');
+  tas[tas.length-1].focus();
+});
+
+// 견적서
+var estPages = [];
+function removeEst() {
+  estPages = [];
+  $('estRemove').style.display = 'none';
+  $('estSt').className = 'ocr-st'; $('estSt').textContent = '';
+  render();
+}
+
+// PDF.js 로더
+function loadPdfjs(cb) {
+  if(window.pdfjsLib){ cb(); return; }
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  s.onload = function(){
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    cb();
+  };
+  document.head.appendChild(s);
+}
+
+// 파일 → base64 이미지 배열 변환
+async function fileToImgB64(file) {
+  var isPdf = file.type === 'application/pdf' || (file.name && file.name.toLowerCase().endsWith('.pdf'));
+  if(isPdf) {
+    return new Promise(function(res, rej){
+      loadPdfjs(async function(){
+        try {
+          var buf = await file.arrayBuffer();
+          var pdf = await window.pdfjsLib.getDocument({data: buf}).promise;
+          var pages = [];
+          for(var i = 1; i <= pdf.numPages; i++){
+            var page = await pdf.getPage(i);
+            var vp = page.getViewport({scale:2.0});
+            var c = document.createElement('canvas');
+            c.width = vp.width; c.height = vp.height;
+            await page.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
+            pages.push(c.toDataURL('image/jpeg', 0.92).split(',')[1]);
+          }
+          res(pages);
+        } catch(e){ rej(e); }
+      });
+    });
+  } else {
+    // 이미지: 리사이즈 후 base64
+    return new Promise(function(res, rej){
+      var r = new FileReader();
+      r.onload = function(){
+        var img = new Image();
+        img.onload = function(){
+          var MAX = 1600, w = img.width, h = img.height;
+          if(w > MAX || h > MAX){
+            if(w > h){ h = Math.round(h*MAX/w); w = MAX; }
+            else { w = Math.round(w*MAX/h); h = MAX; }
+          }
+          var c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          res([c.toDataURL('image/jpeg', 0.88).split(',')[1]]);
+        };
+        img.onerror = function(){ rej(new Error('이미지 로드 실패')); };
+        img.src = r.result;
+      };
+      r.onerror = function(){ rej(new Error('파일 읽기 실패')); };
+      r.readAsDataURL(file);
+    });
+  }
+}
+
+// Gemini OCR 호출
+async function callGeminiOCR(b64) {
+  var resp = await fetch('https://anthropic-proxy.director-nxcd.workers.dev/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({imageBase64: b64, mimeType: 'image/jpeg'})
+  });
+  if(!resp.ok) {
+    var errText = await resp.text();
+    throw new Error('Worker 오류 ' + resp.status + ': ' + errText.slice(0,100));
+  }
+  var data = await resp.json();
+  // Gemini 오류 처리
+  if(data.error) throw new Error('Gemini 오류: ' + (data.error.message || JSON.stringify(data.error)));
+  // Gemini 응답 파싱
+  if(!data.candidates || !data.candidates[0] || !data.candidates[0].content)
+    throw new Error('Gemini 응답 없음: ' + JSON.stringify(data).slice(0,150));
+  var raw = data.candidates[0].content.parts.map(function(p){ return p.text||''; }).join('').trim();
+  var match = raw.match(/\{[\s\S]*\}/);
+  if(!match) throw new Error('JSON 파싱 실패: ' + raw.slice(0,100));
+  return JSON.parse(match[0]);
+}
+
+// OCR 이벤트
+$('ocrFile').addEventListener('change', async function(e){
+  var file = e.target.files[0]; if(!file) return;
+  var st = $('ocrSt');
+  st.className = 'ocr-st ld'; st.textContent = '🔍 Gemini AI 분석 중...';
+  try {
+    var pages = await fileToImgB64(file);
+    var info = await callGeminiOCR(pages[0]);
+    if(info.company_name) $('을명').value = info.company_name;
+    if(info.representative) $('을대표').value = info.representative;
+    if(info.biz_number) $('을사번').value = info.biz_number;
+    if(info.address) $('을주소').value = info.address;
+    render();
+    st.className = 'ocr-st ok'; st.textContent = '✅ 을(계약상대자) 정보 자동 입력 완료!';
+  } catch(err) {
+    st.className = 'ocr-st er'; st.textContent = '❌ 인식 실패: ' + err.message;
+  }
+  e.target.value = '';
+});
+
+// 견적서 이벤트
+$('estFile').addEventListener('change', async function(e){
+  var file = e.target.files[0]; if(!file) return;
+  var st = $('estSt');
+  st.className = 'ocr-st ld'; st.textContent = '📎 견적서 처리 중...';
+  try {
+    var pages = await fileToImgB64(file);
+    estPages = pages.map(function(b64){ return 'data:image/jpeg;base64,' + b64; });
+    render();
+    $('estRemove').style.display = 'block';
+    st.className = 'ocr-st ok'; st.textContent = '✅ 견적서 ' + estPages.length + '페이지 첨부 완료!';
+  } catch(err) {
+    st.className = 'ocr-st er'; st.textContent = '❌ 첨부 실패: ' + err.message;
+  }
+  e.target.value = '';
+});
+
+// 입력 이벤트
+document.querySelectorAll('input[type=text]:not([readonly]),input[type=date],textarea:not([readonly])').forEach(function(el){
+  el.addEventListener('input', render);
+});
+document.querySelectorAll('input[name=vat]').forEach(function(el){
+  el.addEventListener('change', render);
+});
+
+// 계약서 렌더링
+function render() {
+  var 발주처=v('발주처'), 갑명=v('갑명'), 갑대표=v('갑대표'), 갑주소=v('갑주소');
+  var 을명=v('을명'), 을대표=v('을대표'), 을주소=v('을주소'), 을사번=v('을사번');
+  var 용역명=v('용역명'), 금액=v('금액'), 납품물=v('납품물'), vat=getVat();
+  var 금액표시=금액+' / 부가세 '+vat;
+  var ds=fmtD(v('기간시작')), de=fmtD(v('기간종료'));
+  var 납품일=fmtD(v('납품일')), 계약일=fmtD(v('계약일'));
+  var wHtml=works.map(function(w,i){ return '<p class="cl sub">'+(i+1)+') '+F(w)+'</p>'; }).join('');
+  var eHtml='';
+  if(estPages.length>0){
+    eHtml='<div class="pg">▼ 견적서</div>';
+    estPages.forEach(function(src){ eHtml+='<img src="'+src+'" style="width:100%;display:block;margin-bottom:12px">'; });
+  }
+  $('doc').innerHTML=
+    '<div class="cover-title">용 역 계 약 서</div>'+
+    '<table class="ctbl">'+
+      '<tr><td class="lc" style="width:90px">발 주 처</td><td colspan="2">'+F(발주처)+'</td></tr>'+
+      '<tr><td class="gc" rowspan="2" style="width:40px">계<br>약<br>자</td><td class="lc" style="width:80px">발 주 자</td><td>'+F(갑명)+'</td></tr>'+
+      '<tr><td class="lc">계약상대자</td><td>상호: '+F(을명)+'<br>주소: '+F(을주소)+'<br>대표자: '+F(을대표)+'<br>사업자등록번호: '+F(을사번)+'</td></tr>'+
+      '<tr><td class="gc" rowspan="4">계<br>약<br>내<br>용</td><td class="lc">용 역 명</td><td>'+F(용역명)+'</td></tr>'+
+      '<tr><td class="lc">계 약 금 액</td><td>금 '+F(금액표시)+'</td></tr>'+
+      '<tr><td class="lc">계 약 기 간</td><td>'+F(ds)+' ~ '+F(de)+'</td></tr>'+
+      '<tr><td class="lc">납품완료일</td><td>'+F(납품일)+'</td></tr>'+
+    '</table>'+
+    '<p class="note">※ 첨부서류 : 견적서 1부</p>'+
+    '<p class="intro" style="margin-top:24px">'+F(갑명)+'(이하 "갑"이라 함)와 '+F(을명)+'(이하 "을"이라 함)간에<br>'+F(용역명)+' 용역 계약을 신의와 성실의 원칙에 입각하여 다음과 같이 체결한다.</p>'+
+    '<p class="art">제 1 조 (목적)</p><p class="cl">본 계약은 "갑"이 '+F(용역명)+' 용역을 "을"에게 위탁하고, "을"은 이를 수락하여 신의와 성실의 원칙에 따라 본 계약상의 의무를 성실히 수행하는 데 필요한 전반적인 사항을 결정하기 위한 것이다.</p>'+
+    '<p class="art">제 2 조 (용역업무 범위)</p><p class="cl">"을"은 상기 제 1 조의 계약 목적 달성을 위해 아래의 용역업무를 수행한다.</p>'+wHtml+'<p class="cl sub">※ 납품 결과물: '+F(납품물)+'</p>'+
+    '<p class="art">제 3 조 (업무추진 및 계약기간)</p><p class="cl">1) 본 계약에 따른 "을"의 활동은 "갑"과의 합의에 따라 수행한다.</p><p class="cl">2) 본 계약기간은 '+F(ds)+'부터 '+F(de)+'까지로 하되, "갑"과 "을"간의 서면 합의로 변경될 수 있다.</p><p class="cl">3) "을"은 본 건 계약의 목적상 납품일 준수가 본 계약의 핵심 사항임을 충분히 인지하고 있으며, "을"의 사정으로 납품 기일을 준수하지 못하여 발생하는 "갑"의 손해에는 본 용역의 중요성에 비추어, 추가적인 특별손해가 발생할 수 있음을 인정한다.</p>'+
+    '<p class="art">제 4 조 (저작권)</p><p class="cl">1) 본 계약에 기해 발생한 유무형의 결과물에 대한 저작권은 발주처인 '+F(발주처)+'에게 귀속된다.</p><p class="cl">2) "을"은 제작 과정 중, 저작권 침해 요소를 미리 파악하여 추후 발생할 수 있는 저작권 분쟁 사항을 미연에 방지할 의무가 있다.</p><p class="cl">3) "을"은 납품 후 "을"의 귀책 사유로 제기될 수 있는 저작권 분쟁에 대해서는 단독 책임을 지며, "갑" 및 발주처를 면책하여야 한다.</p>'+
+    '<p class="art">제 5 조 (용역비 지급)</p><p class="cl">1) "갑"은 "을"에게 본 용역의 이행을 완료하는 대가로 금 '+F(금액표시)+'을 지급하기로 한다.</p><p class="cl">2) 용역비는 최종 납품 완료 후 "을"의 세금계산서 접수 후 익월 말 이내에 "갑"이 "을"의 지정계좌에 입금한다.</p><p class="cl">3) 최종 납품 완료일은 용역 결과물에 대한 "갑"과 발주처의 검수 후 최종 승인한 날을 의미한다.</p>'+
+    '<p class="art">제 6 조 (비밀보장)</p><p class="cl">"을"은 본 계약기간 중은 물론 본 계약이 종료된 후에도 본 계약에 규정된 용역 업무 수행과 관련하여, "갑"의 서면승인 없이는 "갑"이 제공한 발주처의 자료와 정보에 대해 이를 본 계약이행 이외의 목적으로 사용하거나 제 3자에게 공개하지 아니하며, 기타 "갑" 또는 발주처의 권리나 이익 또는 명예를 손상시키는 행위를 해서는 안 된다.</p>'+
+    '<p class="art">제 7 조 (권리, 의무의 양도 및 이전 등의 금지)</p><p class="cl">"갑"의 사전 서면 승인 없이 "을"은 본 계약상의 권리와 의무를 제 3자에게 양도, 이전, 승계하거나 위임 또는 담보로 제공할 수 없다.</p>'+
+    '<p class="art">제 8 조 (계약의 변경 및 해지)</p><p class="cl">1) "갑" 또는 "을"은 계약 상대방이 본 계약과 관련된 용역 업무를 이행하지 않거나 못할 경우 서면으로 2일간의 기간을 정하여 그 이행을 최고하고 그 기간 내에 이행하지 아니한 때에는 본 계약을 해제 또는 해지할 수 있다.</p><p class="cl">2) 전항의 계약의 해제 또는 해지에 책임이 있는 일방은 상대방이 부담하게 되는 일체의 채무에 대하여 이행의 책임을 진다.</p>'+
+    '<p class="art">제 9 조 (계약의 해석)</p><p class="cl">본 계약내용에 대하여 양 당사자 간의 의견 대립이 있는 경우, 쌍방의 합의에 따라 해석하는 것을 원칙으로 하되, 합의에 이르지 못하는 경우에는 일반 상관례와 거래 조건에 따라 해석한다.</p>'+
+    '<p class="art">제 10 조 (분쟁해결)</p><p class="cl">본 계약으로 인하여 또는 본 계약과 관련하여 발생하는 분쟁은 30일 이내에 양 당사자가 협의하여 해결하기로 하되, 이로써 해결되지 않을 경우 사단법인 대한상사중재원의 중재를 통해 분쟁을 최종 해결하기로 한다.</p>'+
+    '<p class="art">제 11 조 (효력발생)</p><p class="cl">본 계약은 계약체결일부터 그 효력을 발생한다.</p>'+
+    '<div class="pg">▼ 서명란</div>'+
+    '<p style="margin-bottom:24px;line-height:2">상기 계약 내용을 증명하기 위하여 본 계약서 2통을 작성하고<br>"갑"과 "을"이 서명날인한 후 각 1통씩 보관한다.</p>'+
+    '<div class="sig-date">'+F(계약일)+'</div>'+
+    '<div class="sig-block"><span style="font-weight:700;font-size:13.5px">"갑" : '+F(갑명)+'</span><br>'+F(갑주소)+'<br>대표자 '+F(갑대표)+' (인)</div>'+
+    '<div class="sig-block" style="margin-top:24px"><span style="font-weight:700;font-size:13.5px">"을" : '+F(을명)+'</span><br>'+F(을주소)+'<br>대표자 '+F(을대표)+' (인)</div>'+
+    eHtml;
+}
+
+renderWorkList();
+render();
+</script>
+</body>
+</html>
